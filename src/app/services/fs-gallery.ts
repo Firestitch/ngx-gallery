@@ -1,10 +1,7 @@
 import { Location } from '@angular/common';
 import { Injectable, Injector, inject } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
 
 import { Overlay } from '@angular/cdk/overlay';
-
-import { FsStore } from '@firestitch/store';
 
 import { take } from 'rxjs/operators';
 
@@ -23,8 +20,6 @@ export class FsGallery {
   private _injector = inject(Injector);
   private _overlay = inject(Overlay);
   private _location = inject(Location);
-  private _store = inject(FsStore);
-  private _route = inject(ActivatedRoute);
 
 
   public openPreview(item: FsGalleryItem, options?: GalleryOptions): FsGalleryPreviewRef {
@@ -32,7 +27,11 @@ export class FsGallery {
   }
 
   public openPreviews(items: FsGalleryItem[], options?: GalleryOptions): FsGalleryPreviewRef {
-    const persistanceController = new PersistanceController(this._store, this._route);
+    // PersistanceController takes its dependencies with inject(), so it is built by an injector:
+    // a plain `new` from a click handler runs outside an injection context and throws NG0203.
+    const persistanceController = Injector
+      .create({ providers: [PersistanceController], parent: this._injector })
+      .get(PersistanceController);
 
     const galleryService = new FsGalleryService(FsGalleryPreviewComponent, this._overlay, this._injector, this._location, persistanceController);
     galleryService.data = items;
